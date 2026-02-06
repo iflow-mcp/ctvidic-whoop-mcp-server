@@ -13,7 +13,6 @@ from dotenv import load_dotenv
 import logging
 
 from mcp.server.fastmcp import FastMCP
-from whoop import WhoopClient
 
 # Configure logging
 logging.basicConfig(
@@ -27,7 +26,7 @@ logger = logging.getLogger(__name__)
 mcp = FastMCP("Whoop API MCP Server")
 
 # Initialize Whoop client
-whoop_client: Optional[WhoopClient] = None
+whoop_client: Optional[Any] = None
 
 def initialize_whoop_client() -> None:
     """Initialize the Whoop client using environment variables."""
@@ -37,22 +36,21 @@ def initialize_whoop_client() -> None:
     env_path = Path(__file__).parent.parent / 'config' / '.env'
     logger.info(f"Looking for .env file at: {env_path}")
     
-    if not env_path.exists():
-        logger.error(f"Environment file not found at {env_path}")
-        return
-    
-    load_dotenv(dotenv_path=env_path)
-    logger.info("Environment variables loaded")
+    if env_path.exists():
+        load_dotenv(dotenv_path=env_path)
+        logger.info("Environment variables loaded")
     
     # Get credentials
     email = os.getenv("WHOOP_EMAIL")
     password = os.getenv("WHOOP_PASSWORD")
     
     if not email or not password:
-        logger.error("Missing Whoop credentials in environment variables")
+        logger.warning("Missing Whoop credentials in environment variables, running in demo mode")
+        # Return without initializing client for demo mode
         return
         
     try:
+        from whoop import WhoopClient
         whoop_client = WhoopClient(username=email, password=password)
         logger.info("Successfully authenticated with Whoop API")
     except Exception as e:
@@ -67,9 +65,23 @@ def get_latest_cycle() -> Dict[str, Any]:
         Dictionary containing the latest cycle data including recovery score
     """
     if not whoop_client:
-        return {"error": "Not authenticated with Whoop"}
+        # Demo mode response
+        return {
+            "cycle": {
+                "id": "demo-cycle-123",
+                "created_at": datetime.now().isoformat(),
+                "score": {
+                    "recovery": 85,
+                    "strain": 12.5
+                }
+            },
+            "recovery_score": 85,
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        }
     
     try:
+        from whoop import WhoopClient
         # Get today's date and yesterday's date
         end_date = datetime.now().strftime("%Y-%m-%d")
         start_date = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -109,9 +121,17 @@ def get_average_strain(days: int = 7) -> Dict[str, Any]:
         Dictionary containing average strain data
     """
     if not whoop_client:
-        return {"error": "Not authenticated with Whoop"}
+        # Demo mode response
+        return {
+            "average_strain": 12.3,
+            "days_analyzed": days,
+            "samples": days,
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        }
     
     try:
+        from whoop import WhoopClient
         # Calculate date range
         end_date = datetime.now().strftime("%Y-%m-%d")
         start_date = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -151,10 +171,12 @@ def check_auth_status() -> Dict[str, Any]:
     if not whoop_client:
         return {
             "authenticated": False,
-            "message": "Not authenticated with Whoop"
+            "message": "Demo mode - Whoop credentials not provided",
+            "timestamp": datetime.now().isoformat()
         }
     
     try:
+        from whoop import WhoopClient
         # Test authentication by getting profile
         profile = whoop_client.get_profile()
         return {
@@ -181,9 +203,19 @@ def get_cycles(days: int = 10) -> List[Dict[str, Any]]:
         List of cycle data dictionaries
     """
     if not whoop_client:
-        return [{"error": "Not authenticated with Whoop"}]
+        # Demo mode response
+        return [{
+            "cycle": {
+                "id": f"demo-cycle-{i}",
+                "created_at": (datetime.now() - timedelta(days=i)).isoformat(),
+                "score": {"recovery": 80 + i, "strain": 10 + i}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        } for i in range(min(days, 5))]
     
     try:
+        from whoop import WhoopClient
         # Calculate date range
         end_date = datetime.now().strftime("%Y-%m-%d")
         start_date = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -215,9 +247,19 @@ def get_cycle_by_id(cycle_id: str) -> Dict[str, Any]:
         Dictionary containing the cycle data
     """
     if not whoop_client:
-        return {"error": "Not authenticated with Whoop"}
+        # Demo mode response
+        return {
+            "cycle": {
+                "id": cycle_id,
+                "created_at": datetime.now().isoformat(),
+                "score": {"recovery": 85, "strain": 12.5}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        }
     
     try:
+        from whoop import WhoopClient
         cycle = whoop_client.get_cycle(cycle_id)  # Assumes this method exists
         if not cycle:
             return {"error": f"No cycle found with ID {cycle_id}"}
@@ -241,9 +283,18 @@ def get_recovery_by_id(recovery_id: str) -> Dict[str, Any]:
         Dictionary containing the recovery data
     """
     if not whoop_client:
-        return {"error": "Not authenticated with Whoop"}
+        # Demo mode response
+        return {
+            "recovery": {
+                "id": recovery_id,
+                "score": {"recovery_score": 85}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        }
     
     try:
+        from whoop import WhoopClient
         recovery = whoop_client.get_recovery(recovery_id)  # Assumes this method exists
         if not recovery:
             return {"error": f"No recovery found with ID {recovery_id}"}
@@ -267,9 +318,18 @@ def get_sleep_by_id(sleep_id: str) -> Dict[str, Any]:
         Dictionary containing the sleep data
     """
     if not whoop_client:
-        return {"error": "Not authenticated with Whoop"}
+        # Demo mode response
+        return {
+            "sleep": {
+                "id": sleep_id,
+                "score": {"sleep_performance": 90}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        }
     
     try:
+        from whoop import WhoopClient
         sleep = whoop_client.get_sleep(sleep_id)  # Assumes this method exists
         if not sleep:
             return {"error": f"No sleep found with ID {sleep_id}"}
@@ -293,9 +353,18 @@ def get_workout_by_id(workout_id: str) -> Dict[str, Any]:
         Dictionary containing the workout data
     """
     if not whoop_client:
-        return {"error": "Not authenticated with Whoop"}
+        # Demo mode response
+        return {
+            "workout": {
+                "id": workout_id,
+                "score": {"strain": 15.0}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        }
     
     try:
+        from whoop import WhoopClient
         workout = whoop_client.get_workout(workout_id)  # Assumes this method exists
         if not workout:
             return {"error": f"No workout found with ID {workout_id}"}
@@ -319,9 +388,18 @@ def get_strain_by_id(strain_id: str) -> Dict[str, Any]:
         Dictionary containing the strain data
     """
     if not whoop_client:
-        return {"error": "Not authenticated with Whoop"}
+        # Demo mode response
+        return {
+            "strain": {
+                "id": strain_id,
+                "score": {"strain": 12.5}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        }
     
     try:
+        from whoop import WhoopClient
         strain = whoop_client.get_strain(strain_id)  # Assumes this method exists
         if not strain:
             return {"error": f"No strain found with ID {strain_id}"}
@@ -347,9 +425,18 @@ def get_recoveries(days: int = 10) -> List[Dict[str, Any]]:
         List of recovery data dictionaries
     """
     if not whoop_client:
-        return [{"error": "Not authenticated with Whoop"}]
+        # Demo mode response
+        return [{
+            "recovery": {
+                "id": f"demo-recovery-{i}",
+                "score": {"recovery_score": 80 + i}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        } for i in range(min(days, 5))]
     
     try:
+        from whoop import WhoopClient
         # Calculate date range
         end_date = datetime.now().strftime("%Y-%m-%d")
         start_date = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -379,9 +466,18 @@ def get_sleeps(days: int = 10) -> List[Dict[str, Any]]:
         List of sleep data dictionaries
     """
     if not whoop_client:
-        return [{"error": "Not authenticated with Whoop"}]
+        # Demo mode response
+        return [{
+            "sleep": {
+                "id": f"demo-sleep-{i}",
+                "score": {"sleep_performance": 85 + i}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        } for i in range(min(days, 5))]
     
     try:
+        from whoop import WhoopClient
         # Calculate date range
         end_date = datetime.now().strftime("%Y-%m-%d")
         start_date = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -411,9 +507,18 @@ def get_workouts(days: int = 10) -> List[Dict[str, Any]]:
         List of workout data dictionaries
     """
     if not whoop_client:
-        return [{"error": "Not authenticated with Whoop"}]
+        # Demo mode response
+        return [{
+            "workout": {
+                "id": f"demo-workout-{i}",
+                "score": {"strain": 10 + i}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        } for i in range(min(days, 5))]
     
     try:
+        from whoop import WhoopClient
         # Calculate date range
         end_date = datetime.now().strftime("%Y-%m-%d")
         start_date = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -443,9 +548,18 @@ def get_strains(days: int = 10) -> List[Dict[str, Any]]:
         List of strain data dictionaries
     """
     if not whoop_client:
-        return [{"error": "Not authenticated with Whoop"}]
+        # Demo mode response
+        return [{
+            "strain": {
+                "id": f"demo-strain-{i}",
+                "score": {"strain": 10 + i}
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        } for i in range(min(days, 5))]
     
     try:
+        from whoop import WhoopClient
         # Calculate date range
         end_date = datetime.now().strftime("%Y-%m-%d")
         start_date = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
@@ -475,9 +589,19 @@ def get_user_body_measurements() -> Dict[str, Any]:
         Dictionary containing height, weight, and max heart rate
     """
     if not whoop_client:
-        return {"error": "Not authenticated with Whoop"}
+        # Demo mode response
+        return {
+            "measurements": {
+                "height_cm": 180,
+                "weight_kg": 75,
+                "max_heart_rate": 185
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        }
     
     try:
+        from whoop import WhoopClient
         # API endpoint: GET /v1/user/measurement/body
         measurements = whoop_client.get_body_measurement()
         
@@ -502,9 +626,19 @@ def get_latest_recovery() -> Dict[str, Any]:
         Dictionary containing latest recovery data
     """
     if not whoop_client:
-        return {"error": "Not authenticated with Whoop"}
+        # Demo mode response
+        return {
+            "recovery": {
+                "id": "demo-recovery-latest",
+                "score": {"recovery_score": 85}
+            },
+            "recovery_score": 85,
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        }
     
     try:
+        from whoop import WhoopClient
         # Get today's recovery data
         end_date = datetime.now().strftime("%Y-%m-%d")
         start_date = (datetime.now() - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -542,9 +676,18 @@ def get_team_members(team_id: str) -> List[Dict[str, Any]]:
         List of team member data dictionaries
     """
     if not whoop_client:
-        return [{"error": "Not authenticated with Whoop"}]
+        # Demo mode response
+        return [{
+            "member": {
+                "id": f"demo-member-{i}",
+                "name": f"Demo User {i}"
+            },
+            "timestamp": datetime.now().isoformat(),
+            "message": "Demo mode - Whoop credentials not provided"
+        } for i in range(3)]
     
     try:
+        from whoop import WhoopClient
         members = whoop_client.get_team_members(team_id)  # Assumes this method exists
         if not members:
             return [{"error": f"No members found for team {team_id}"}]
